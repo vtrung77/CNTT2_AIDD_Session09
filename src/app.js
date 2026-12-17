@@ -54,12 +54,33 @@ function traSach(maPhieu = '') {
   return { ma: 0, dong: [`Đã trả phiếu ${phieu.ma}: ${phieu.sach} của ${phieu.ban_doc}${ghiChu}`] };
 }
 
+function daQuaHan(phieu, ngay) {
+  return phieu.ngay_tra === null && phieu.han_tra < ngay;
+}
+
+function soSanhHan(a, b) {
+  return a.han_tra.localeCompare(b.han_tra) || a.ma.localeCompare(b.ma);
+}
+
+function lietKeQuaHan() {
+  const ngay = homNay();
+  const dong = docDuLieu('phieu_muon')
+    .filter(p => daQuaHan(p, ngay))
+    .sort(soSanhHan)
+    .map(p => {
+      const tre = soNgay(p.han_tra, ngay);
+      return `${p.ma} | ${p.sach} | ${p.ban_doc} | hạn ${inNgay(p.han_tra)} | trễ ${tre} ngày`;
+    });
+  return { ma: 0, dong: dong.length ? dong : ['Không có phiếu quá hạn'] };
+}
+
 // Chạy một lệnh. thamSo: mảng chữ sau "node src/app.js", ví dụ ['muon', 'S03', 'BD05'].
 // Trả { ma: mã thoát, dong: các dòng in ra màn hình (console.log), loi: các dòng báo lỗi (console.error) }.
 function chay(thamSo) {
   const [lenh, ...args] = thamSo;
   if (lenh === 'sach') return lietKeSach();
   if (lenh === 'tra') return traSach(args[0]);
+  if (lenh === 'qua-han') return lietKeQuaHan();
   return baoLoi(...CACH_DUNG);
 }
 
