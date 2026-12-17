@@ -74,11 +74,40 @@ function lietKeQuaHan() {
   return { ma: 0, dong: dong.length ? dong : ['Không có phiếu quá hạn'] };
 }
 
+function kiemTraMuon(maSach = '', maBanDoc = '') {
+  maSach = maSach.trim();
+  maBanDoc = maBanDoc.trim();
+  if (!maSach || !maBanDoc) {
+    return baoLoi('Cách dùng: node src/app.js muon <mã sách> <mã bạn đọc>');
+  }
+
+  const sach = timTheoMa(docDuLieu('sach'), maSach);
+  if (!sach) return baoLoi(`Không có sách ${maSach}`);
+  const banDoc = timTheoMa(docDuLieu('ban_doc'), maBanDoc);
+  if (!banDoc) return baoLoi(`Không có bạn đọc ${maBanDoc}`);
+
+  const ngay = homNay();
+  const dsPhieu = docDuLieu('phieu_muon');
+  const dangGiu = dsPhieu.filter(p => p.ban_doc === banDoc.ma && p.ngay_tra === null);
+  if (dangGiu.some(p => daQuaHan(p, ngay))) {
+    return baoLoi(`${banDoc.ma} có sách quá hạn, cần trả trước khi mượn`);
+  }
+  if (dangGiu.length >= 3) {
+    return baoLoi(`${banDoc.ma} đang mượn 3 cuốn, không mượn thêm được`);
+  }
+  if (soBanCon(sach, dsPhieu) <= 0) return baoLoi(`Sách ${sach.ma} đã hết bản`);
+  return { sach, banDoc, dsPhieu, ngay };
+}
+
 // Chạy một lệnh. thamSo: mảng chữ sau "node src/app.js", ví dụ ['muon', 'S03', 'BD05'].
 // Trả { ma: mã thoát, dong: các dòng in ra màn hình (console.log), loi: các dòng báo lỗi (console.error) }.
 function chay(thamSo) {
   const [lenh, ...args] = thamSo;
   if (lenh === 'sach') return lietKeSach();
+  if (lenh === 'muon') {
+    const kq = kiemTraMuon(...args);
+    if (kq.loi) return kq;
+  }
   if (lenh === 'tra') return traSach(args[0]);
   if (lenh === 'qua-han') return lietKeQuaHan();
   return baoLoi(...CACH_DUNG);
