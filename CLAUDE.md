@@ -4,6 +4,7 @@
 
 - `npm test` chạy 18 ca kiểm tra hợp đồng từ gốc repo.
 - `node scripts/thu.js sach` liệt kê sách trên bản sao với ngày mặc định 18/12/2026.
+- `node scripts/thu.js tim do hoang` tìm trong tên sách và tác giả, bỏ qua hoa thường và dấu tiếng Việt.
 - `node scripts/thu.js muon S03 BD05 + sach` thử mượn rồi xem số bản còn trên cùng bản sao.
 
 ## Cấu trúc thư mục

@@ -9,6 +9,7 @@ const CACH_DUNG = [
   '  node src/app.js muon <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js tra <mã phiếu>                trả sách',
   '  node src/app.js qua-han                       phiếu quá hạn chưa trả',
+  '  node src/app.js tim <từ khóa>                 tìm theo tên sách hoặc tác giả',
 ];
 
 function baoLoi(...loi) {
@@ -25,10 +26,25 @@ function dongSach(sach, dsPhieu) {
   return `${sach.ma} | ${sach.ten} | ${sach.tac_gia} | còn ${con}/${sach.so_ban}`;
 }
 
-function lietKeSach() {
-  const dsSach = docDuLieu('sach');
+function lietKeSach(dsSach = docDuLieu('sach')) {
   const dsPhieu = docDuLieu('phieu_muon');
   return { ma: 0, dong: dsSach.map(sach => dongSach(sach, dsPhieu)) };
+}
+
+function chuanHoaChu(chu) {
+  // Chữ đ không tách thành d và dấu kết hợp khi chuẩn hóa NFD.
+  return chu.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+}
+
+function timSach(cacTu) {
+  const tuKhoa = chuanHoaChu(cacTu.join(' ')).trim();
+  if (!tuKhoa) return baoLoi('Cách dùng: node src/app.js tim <từ khóa>');
+
+  const ketQua = docDuLieu('sach').filter(sach =>
+    chuanHoaChu(sach.ten).includes(tuKhoa) || chuanHoaChu(sach.tac_gia).includes(tuKhoa)
+  );
+  if (!ketQua.length) return { ma: 0, dong: ['Không tìm thấy sách'] };
+  return lietKeSach(ketQua);
 }
 
 function timTheoMa(danhSach, ma) {
@@ -127,6 +143,7 @@ function lapPhieu({ sach, banDoc, dsPhieu, ngay }) {
 function chay(thamSo) {
   const [lenh, ...args] = thamSo;
   if (lenh === 'sach') return lietKeSach();
+  if (lenh === 'tim') return timSach(args);
   if (lenh === 'muon') {
     const kq = kiemTraMuon(...args);
     return kq.loi ? kq : lapPhieu(kq);
