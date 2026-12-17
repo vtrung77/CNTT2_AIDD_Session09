@@ -1,7 +1,7 @@
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/hop_dong.md.
 const { docDuLieu, ghiDuLieu } = require('./kho');
-const { homNay, inNgay, soNgay } = require('./ngay');
+const { homNay, inNgay, soNgay, congNgay } = require('./ngay');
 
 const CACH_DUNG = [
   'Cách dùng:',
@@ -99,6 +99,29 @@ function kiemTraMuon(maSach = '', maBanDoc = '') {
   return { sach, banDoc, dsPhieu, ngay };
 }
 
+function maPhieuTiep(dsPhieu) {
+  let lonNhat = 0;
+  for (const phieu of dsPhieu) {
+    lonNhat = Math.max(lonNhat, Number(phieu.ma.slice(2)));
+  }
+  return 'PM' + String(lonNhat + 1).padStart(3, '0');
+}
+
+function lapPhieu({ sach, banDoc, dsPhieu, ngay }) {
+  const phieu = {
+    ma: maPhieuTiep(dsPhieu),
+    sach: sach.ma,
+    ban_doc: banDoc.ma,
+    ngay_muon: ngay,
+    han_tra: congNgay(ngay, 14),
+    ngay_tra: null,
+  };
+  dsPhieu.push(phieu);
+  ghiDuLieu('phieu_muon', dsPhieu);
+  const han = inNgay(phieu.han_tra);
+  return { ma: 0, dong: [`Đã tạo phiếu ${phieu.ma}: ${sach.ma} cho ${banDoc.ma}, hạn trả ${han}`] };
+}
+
 // Chạy một lệnh. thamSo: mảng chữ sau "node src/app.js", ví dụ ['muon', 'S03', 'BD05'].
 // Trả { ma: mã thoát, dong: các dòng in ra màn hình (console.log), loi: các dòng báo lỗi (console.error) }.
 function chay(thamSo) {
@@ -106,7 +129,7 @@ function chay(thamSo) {
   if (lenh === 'sach') return lietKeSach();
   if (lenh === 'muon') {
     const kq = kiemTraMuon(...args);
-    if (kq.loi) return kq;
+    return kq.loi ? kq : lapPhieu(kq);
   }
   if (lenh === 'tra') return traSach(args[0]);
   if (lenh === 'qua-han') return lietKeQuaHan();
