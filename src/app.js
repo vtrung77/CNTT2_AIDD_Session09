@@ -1,6 +1,7 @@
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/hop_dong.md.
-const { docDuLieu } = require('./kho');
+const { docDuLieu, ghiDuLieu } = require('./kho');
+const { homNay, inNgay, soNgay } = require('./ngay');
 
 const CACH_DUNG = [
   'Cách dùng:',
@@ -30,11 +31,35 @@ function lietKeSach() {
   return { ma: 0, dong: dsSach.map(sach => dongSach(sach, dsPhieu)) };
 }
 
+function timTheoMa(danhSach, ma) {
+  const maHoa = ma.toUpperCase();
+  return danhSach.find(item => item.ma === maHoa);
+}
+
+function traSach(maPhieu = '') {
+  const ma = maPhieu.trim();
+  if (!ma) return baoLoi('Cách dùng: node src/app.js tra <mã phiếu>');
+
+  const dsPhieu = docDuLieu('phieu_muon');
+  const phieu = timTheoMa(dsPhieu, ma);
+  if (!phieu) return baoLoi(`Không có phiếu ${ma}`);
+  if (phieu.ngay_tra !== null) {
+    return baoLoi(`Phiếu ${phieu.ma} đã trả ngày ${inNgay(phieu.ngay_tra)}`);
+  }
+
+  phieu.ngay_tra = homNay();
+  const tre = soNgay(phieu.han_tra, phieu.ngay_tra);
+  const ghiChu = tre > 0 ? ` (trễ ${tre} ngày)` : '';
+  ghiDuLieu('phieu_muon', dsPhieu);
+  return { ma: 0, dong: [`Đã trả phiếu ${phieu.ma}: ${phieu.sach} của ${phieu.ban_doc}${ghiChu}`] };
+}
+
 // Chạy một lệnh. thamSo: mảng chữ sau "node src/app.js", ví dụ ['muon', 'S03', 'BD05'].
 // Trả { ma: mã thoát, dong: các dòng in ra màn hình (console.log), loi: các dòng báo lỗi (console.error) }.
 function chay(thamSo) {
-  const [lenh] = thamSo;
+  const [lenh, ...args] = thamSo;
   if (lenh === 'sach') return lietKeSach();
+  if (lenh === 'tra') return traSach(args[0]);
   return baoLoi(...CACH_DUNG);
 }
 
